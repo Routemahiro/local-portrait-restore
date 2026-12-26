@@ -4,9 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { execFileSync } = require('node:child_process');
-const edits = require('./parser-edits.json');
 const root = path.join(__dirname, '..');
-const base = 'https://huggingface.co/smile-forge/real-esrgan-gfpgan-onnx/resolve/f19c6148e7624a4715961683460f3d0c45125edb/';
 const models = [
   {
     name: 'yunet.onnx',
@@ -14,15 +12,9 @@ const models = [
     hash: '8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4'
   },
   {
-    name: 'parts.onnx',
-    url: base + 'face-parser/face-parser.onnx?download=true',
-    original: '4c077ff4bda61f4cdef6dde85e3ba9608257cf2fca4158a07b2f6433bb943dd7',
-    hash: '900aad39b7940a13e941ab3a3ba4e26df42d669e7d95555e9d7553073c947db4'
-  },
-  {
-    name: 'gf14.onnx',
-    url: base + 'face-restorer/face-restorer.onnx?download=true',
-    hash: '7a9701ddfdc728de5a7533e51279eb9a42ab75136a0b2c29ff36f8bede5eda9a'
+    name: '4xFaceUpSharpLDAT.onnx',
+    url: 'https://github.com/Phhofm/models/releases/download/4xFaceUpDAT_Series/4xFaceUpSharpLDAT_fp32_opset17.onnx',
+    hash: 'e5ddc42ef8c46b5346f3529c28f37b57219497ad5619f747e883acac5476f75e'
   }
 ];
 
@@ -39,18 +31,6 @@ function verify(file, expected) {
   if (hash.digest('hex') !== expected) throw Error(path.basename(file) + ' のSHA-256が一致しません。ファイルの入手元を確認してください。');
 }
 
-// 元ファイルのハッシュ一致後に限り、二値化の手前の19分類のArgMaxを出力する。
-function parseNet(input) {
-  const chunks = [];
-  let cursor = 0;
-  for (const [start, end, replacement] of edits) {
-    chunks.push(input.subarray(cursor, start), Buffer.from(replacement, 'base64'));
-    cursor = end;
-  }
-  chunks.push(input.subarray(cursor));
-  return Buffer.concat(chunks);
-}
-
 function download(model, target) {
   console.log('取得中 ' + model.name);
   const dir = fs.mkdtempSync(path.join(root, '.model-'));
@@ -60,10 +40,6 @@ function download(model, target) {
       '-q', '--fail', '--silent', '--show-error', '--location', '--proto', '=https',
       '--retry', '3', '--connect-timeout', '30', '--output', temp, model.url
     ], { stdio: 'inherit' });
-    if (model.original) {
-      verify(temp, model.original);
-      fs.writeFileSync(temp, parseNet(fs.readFileSync(temp)));
-    }
     verify(temp, model.hash);
     fs.copyFileSync(temp, target, fs.constants.COPYFILE_EXCL);
   } finally {

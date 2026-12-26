@@ -30,29 +30,47 @@ async function align(im,f){
  }
  return v
 }
+
+// 位置合わせ後の顔を異なる解像度で観察する。192px では目や口、
+// 小さい方では顔全体を手掛かりにして、細かな圧縮跡を拾いにくくする。
 async function loadModels(){
  const open=n=>ort.InferenceSession.create(path.join(__dirname,n+'.onnx'),{...opts,enableMemPattern:false})
- const gf=await open('gf14'),parts=await open('parts')
- return {gf,parts,close:async()=>{await gf.release();await parts.release()}}
+ const model=await open('4xFaceUpSharpLDAT')
+ return {model,close:()=>model.release()}
 }
-async function infer(models,aligned,flip=false){
- const t=new Float32Array(3*N)
- for(let i=0;i<N;i++)for(let z=0;z<3;z++)t[z*N+i]=aligned[3*(flip?(i^511):i)+z]/255
- const rgb=new ort.Tensor('float32',t,[1,3,W,W])
- const r=(await models.gf.run({rgb})).rgb_out
- let face=Buffer.alloc(3*N)
- for(let i=0;i<N;i++)for(let z=0;z<3;z++){
-  let n=r.data[z*N+i];if(!Number.isFinite(n))throw Error('復元結果が不正です。')
-  face[3*(flip?(i^511):i)+z]=Math.round(255*clamp(n))
+async function predict(model,aligned,size,amount,flip=false){
+ const n=size*size,w=size*4
+ const small=await sharp(aligned,{raw:{width:W,height:W,channels:3}}).resize(size,size).raw().toBuffer()
+ const image=()=>sharp(small,{raw:{width:size,height:size,channels:3}})
+ const fine=await image().blur(.86).raw().toBuffer()
+ const mid=await image().blur(1.92).raw().toBuffer()
+ const y=(v,j)=>(v[j]+2*v[j+1]+v[j+2])*.25
+ const t=new Float32Array(n*3)
+ for(let i=0;i<n;i++){
+  const j=i*3,a=y(small,j),b=y(fine,j),c=y(mid,j)
+  const d=(a-b)*.85+(b-c)*.28
+  const contrast=amount*13*Math.tanh(d/13)*clamp((Math.abs(d)-.2)/1.4)
+  const p=flip?i+size-1-2*(i%size):i
+  for(let z=0;z<3;z++)t[n*z+p]=clamp((small[j+z]+contrast)/255)
  }
- r.dispose()
- let mask
- if(!flip){
-  const p=(await models.parts.run({rgb})).argmax
-  mask=Buffer.alloc(N);for(let i=0;i<N;i++)mask[i]=Number(p.data[i])
-  p.dispose()
- }
- rgb.dispose()
- return {face,mask}
+ const rgb=new ort.Tensor('float32',t,[1,3,size,size])
+ let r
+ try{
+  r=(await model.run({[model.inputNames[0]]:rgb}))[model.outputNames[0]]
+  if(r.dims.join(',')!=='1,3,'+w+','+w)throw Error('復元モデルの出力サイズが一致しません。')
+  const data=r.data,face=Buffer.alloc(3*w*w)
+  for(let i=0;i<w*w;i++){
+   const p=flip?i+w-1-2*(i%w):i
+   for(let z=0;z<3;z++){
+    const a=data[z*w*w+p]
+    if(!Number.isFinite(a))throw Error('復元モデルの出力値が不正です。')
+    face[3*i+z]=Math.round(255*clamp(a))
+   }
+  }
+  return await sharp(face,{raw:{width:w,height:w,channels:3}}).resize(W,W).raw().toBuffer()
+ }finally{r?.dispose();rgb.dispose()}
 }
-module.exports={transform,loadModels,align,infer,sample}
+async function infer({model},aligned,flip=false){
+ return predict(model,aligned,flip?144:192,flip?1.35:1.65,flip)
+}
+module.exports={transform,loadModels,align,infer,predict,sample}
