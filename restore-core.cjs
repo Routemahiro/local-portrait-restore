@@ -32,9 +32,20 @@ function blur(inp,s){
  }
  return a
 }
-function regions(mask){
- const sel=(lo,hi,s)=>blur(map(i=>+(mask[i]>=lo&&mask[i]<=hi)),s)
- return {head:sel(1,13,5),skin:sel(1,1,3),eyes:sel(3,7,4),mouth:sel(10,12,4),hair:sel(13,13,4),spec:sel(3,3,3)}
+// 検出した両目・鼻・口角の座標を使う。どの部分も境界を連続的に減衰させる。
+function regions(f,tf){
+ const [l,r,n,a,b]=f.pts.map(p=>tf.map(...p))
+ const x=(l[0]+r[0]+a[0]+b[0])/4,y=(l[1]+r[1])*.5
+ const gap=clamp((r[0]-l[0])/126,.78,1.15)
+ const oval=([u,v],w,h)=>map(i=>ramp((1-((i%W-u)/w)**2-(((i>>9)-v)/h)**2)*1.32))
+ const head=oval([x,y+3],254,269)
+ const skin=oval([x,y+36],182*gap,198)
+ const L=oval([l[0],l[1]-11],67*gap,51),R=oval([r[0],r[1]-11],67*gap,51)
+ const nose=oval([n[0],n[1]-6],56,40)
+ const eyes=map(i=>Math.max(L[i],R[i],nose[i]*.32))
+ const mouth=oval([(a[0]+b[0])/2,(a[1]+b[1])/2],Math.max(74,(b[0]-a[0])*.87),49)
+ const hair=map(i=>(1-skin[i])*ramp((y+62-(i>>9))/128))
+ return {head,skin,eyes,mouth,hair,nose}
 }
 function remap(layer,u,v){return map(i=>sample(layer,W,W,(i%W)+u[i],(i>>9)+v[i]))}
 function registration(ref,pred,scale){
@@ -64,7 +75,7 @@ function fit(src,target,mask){
  for(let r of [0,.85,1.25,1.65,2.1,2.6,3.15,3.85,4.75,5.8]){
   let p=blur(target,r),cost=0,count=0
   for(let i=0;i<N;i+=3){
-   if(mask[i]<1||mask[i]>13)continue
+   if(mask[i]<.74)continue
    let d=p[i]-src[i]+.82*(low[i]-high[i]);cost+=Math.min(d*d,260);count++
   }
   if(count<2000)throw Error('顔の領域が不明瞭です。元写真を確認してください。')
@@ -155,11 +166,11 @@ async function enlarge(im,f,m){
 }
 
 // 顔の各部で、元の濃淡が再現できた候補を優先。候補間の差が大きいところは元の形に近づける。
-function combine(aligned,first,second,mask,f){
- const tf=transform(f),src=mono(aligned),parts=regions(mask)
+function combine(aligned,first,second,f){
+ const tf=transform(f),src=mono(aligned),parts=regions(f,tf),mask=parts.head
  let a=candidate(src,first,mask),b=candidate(src,second,mask)
  const sigma=(a.test.sigma+b.test.sigma)*.5
- const preference=blur(map(i=>.5+.47*Math.tanh(4*(b.errors[i]-a.errors[i])/(a.errors[i]+b.errors[i]+10))),2.6)
+ const preference=blur(map(i=>.65+.29*Math.tanh(2*(b.errors[i]-a.errors[i])/(a.errors[i]+b.errors[i]+10))),2.6)
  const mix=(x,y)=>map(i=>preference[i]*x[i]+(1-preference[i])*y[i])
  const main=mix(a.out,b.out),small=blur(main,1.03),mid=blur(main,2.15)
  const back=blur(main,Math.hypot(sigma,.9)),base=blur(src,.9)
@@ -172,19 +183,46 @@ function combine(aligned,first,second,mask,f){
  const uncertain=ramp((sigma-.99)/.91)
  for(let i=0;i<N;i++){
   let x=i%W,y=i>>9
-  const e=parts.eyes[i],m=parts.mouth[i],h=parts.hair[i],s=parts.skin[i],spec=parts.spec[i]
-  const confidence=1-.52*ramp((err[i]-5)/13)-.26*ramp((Math.min(a.errors[i],b.errors[i])-50)/170)
+  const e=parts.eyes[i],m=parts.mouth[i],h=parts.hair[i],s=parts.skin[i]
+  const confidence=1-.30*ramp((err[i]-6)/15)-.26*ramp((Math.min(a.errors[i],b.errors[i])-50)/170)
   const gain=(.29+.32*e+.41*m+.21*h+.02*s)*(1-.84*uncertain)
   const detail=(main[i]-small[i])*.9+.34*(small[i]-mid[i])
   const orig=base[i]+.18*(srcFine[i]-srcMid[i])
-  const pred=main[i]+gain*detail+.09*(.35+e+.55*m+.8*h)*(small[i]-mid[i])+(.84*slow[i]+(.39+.24*s+.47*e+.27*m+.34*uncertain)*(body[i]-slow[i])+(.04+.24*e+.145*m+.18*uncertain)*(residual[i]-body[i]))
-  const w=clamp((.965+.03*h+.036*e+.036*m)*(.95+.05*zStrong)*confidence-.66*clamp(1.5*spec))
+  const pred=main[i]+gain*detail+.09*(.35+e+.55*m+.8*h)*(small[i]-mid[i])+(.94*slow[i]+(.45+.29*s+.44*e+.23*m+.34*uncertain)*(body[i]-slow[i])+(.04+.24*e+.145*m+.18*uncertain)*(residual[i]-body[i]))
+  const w=clamp((.971+.03*h+.009*e+.03*m)*(.95+.05*zStrong)*confidence)
   const sheen=(.45*h+e+.84*m)*Math.max(0,main[i]-light[i])
-  const glint=(.17+.25*e+.13*m)*9*Math.tanh(sheen/13)
+  const glint=(.13+.04*e+.16*m)*9*Math.tanh(sheen/13)
   tone[i]=orig+w*(pred-orig+glint*(1-.83*uncertain))+(.016+.024*h+.020*e)*(1-uncertain)*(src[i]-base[i])
-  alpha[i]=clamp(parts.head[i]*1.7)*ramp((Math.min(x,y,W-x-1,W-y-1)-3)/32)
-  texture[i]=(.078+.08*h+.02*e)*(1-.92*uncertain)
+  alpha[i]=parts.head[i]*ramp((Math.min(x,y,W-x-1,W-y-1)-3)/32)
+  texture[i]=(.087+.08*h+.02*e)*(1-.92*uncertain)
   important[i]=clamp(1.2*e+.90*m+.88*h+.47*(1-s))
+ }
+ // 元写真で裏付けられる輪郭と平坦部を分ける。肌の粒状感を抑えながら、
+ // 毛先やまぶたの線は残し、極端な白い点や二重の縁を抑制する。
+ const fine=blur(tone,1.13),medium=blur(tone,2.22)
+ const energy=p=>blur(map(i=>{
+  if(i<W||i>=N-W||i%W===0||i%W===W-1)return 0
+  return (p[i-1]-p[i+1])**2+(p[i-W]-p[i+W])**2
+ }),1.9)
+ const ev=energy(fine),ref=energy(srcFine)
+ for(let i=0;i<N;i++){
+  // 移動平均の丸めで白背景の勾配エネルギーが微小な負数になる場合がある。
+  const support=Math.sqrt(Math.max(0,ev[i])*Math.max(0,ref[i]))
+  const strength=Math.pow(support,1.55),q=strength/(strength+Math.pow(68,1.55))
+  const d=tone[i]-fine[i]
+  const local=3.4+36*q
+  const hair=parts.hair[i],skin=parts.skin[i]
+  const excess=clamp((ev[i]-1.95*ref[i])/(ev[i]+36))
+  const damp=1-.52*skin*excess
+  const localDetail=(.69+.52*q)*(fine[i]-medium[i])+(.141+.99*q)*local*Math.tanh(d/local)
+  // 強く描き足された影だけを元の明暗に寄せ、髪と唇の細い線を残す。
+  const backfill=(base[i]-medium[i])*(.42*skin*excess+.082)
+  tone[i]=medium[i]+localDetail*damp+backfill+.10*hair*(main[i]-mid[i])
+  // 暗い目の中の過度に明るい反射や、鼻の周りの濃い影を弱める。
+  const reflection=parts.eyes[i]*ramp((126-srcMid[i])/62)*ramp((tone[i]-srcMid[i]-3)/23)
+  const shadow=parts.nose[i]*ramp((base[i]-tone[i]-2)/21)
+  tone[i]+=.48*reflection*(base[i]-tone[i])+.39*shadow*(base[i]-tone[i])
+  texture[i]*=.46+.54*q
  }
  const channels=[],largeChannels=[]
  for(let z=0;z<3;z++){
@@ -194,12 +232,13 @@ function combine(aligned,first,second,mask,f){
   const o=mix(aUV,bUV),shade=map(i=>o[i]-main[i])
   const col=blur(c,1.7),pred=blur(shade,.85)
   const diff=blur(map(i=>col[i]-pred[i]),6.5)
-  let p=map(i=>tone[i]+col[i]+.81*clamp(pred[i]+.85*diff[i]-col[i],-16,16)+(.047*parts.skin[i]+.095*parts.mouth[i])*clamp(col[i],-40,40))
+  let p=map(i=>tone[i]+col[i]+.81*clamp(pred[i]+.85*diff[i]-col[i],-16,16)+(.032*parts.skin[i]+.064*parts.mouth[i])*clamp(col[i],-40,40))
 
+  if(!p.every(Number.isFinite))throw Error("復元値が不正なため、元画像を維持しました。")
   largeChannels.push(p)
   channels.push(tf.scale>1.25?blur(p,.24*tf.scale):p)
  }
- return {alpha,channels,largeChannels,texture,important,uncertain,neck:blur(map(i=>+(mask[i]===15)),7),sigma,loss:[a.test.error,b.test.error]}
+ return {alpha,channels,largeChannels,texture,important,uncertain,sigma,loss:[a.test.error,b.test.error]}
 }
 // フル解像度で重ねる。元の画素を基準にして、顔の周囲から外れた場所は書き換えない。
 async function render(im,f,m){
@@ -219,9 +258,7 @@ async function render(im,f,m){
   if(px<1||px>=510||py<1||py>=510)continue
   const idx=3*(y*im.w+x),j=3*((y-y0)*width+x-x0)
   let mix=fade*sample(m.alpha,W,W,px,py)
-  const neck=(1-mix)*ramp((1-radius)/.17)*ramp((.643-v)/.067)*clamp(1.7*sample(m.neck,W,W,px,py)+.56*m.uncertain)
   touch[j/3]=mix;details[j/3]=sample(m.important,W,W,px,py)
-  if(neck>.005)for(let z=0;z<3;z++)out[idx+z]=clamp(Math.round(im.data[idx+z]+neck*.92*clamp(low[j+z]-im.data[idx+z],-16,16)),0,255)
   if(!mix)continue
   const high=lum(im.data,idx)-lum(low,j)
   const natural=sample(m.texture,W,W,px,py)*clamp(high,-19,19)
@@ -236,8 +273,8 @@ async function render(im,f,m){
 }
 async function restore(im,f,models){
  const aligned=await align(im,f)
- const {face,mask}=await infer(models,aligned),flip=await infer(models,aligned,true)
- const m=combine(aligned,face,flip.face,mask,f)
+ const face=await infer(models,aligned),flip=await infer(models,aligned,true)
+ const m=combine(aligned,face,flip,f)
  const out=await render(im,f,m)
  const large=await enlarge(im,f,m)
  return {out,large,sigma:m.sigma,loss:m.loss}

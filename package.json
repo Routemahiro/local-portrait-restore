@@ -1,8 +1,7 @@
 {
   "name": "local-portrait-restore",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
-  "license": "MIT",
   "description": "1人の人物写真の顔まわりを端末上で復元し、原寸と条件付きで2倍のPNGを保存",
   "scripts": {
     "setup": "node scripts/models.cjs --setup",
@@ -16,5 +15,6 @@
   },
   "engines": {
     "node": ">=20.3.0"
-  }
+  },
+  "license": "MIT"
 }

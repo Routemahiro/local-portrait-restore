@@ -17,7 +17,7 @@ async function main(){
     const meta=await sharp(file,{limitInputPixels:60e6}).metadata();
     if(!['jpeg','png'].includes(meta.format)||meta.hasAlpha||(meta.pages||1)>1)throw Error('透明チャンネルなしの静止画 JPEG または PNG を使用してください。');
     const im=await input(file),f=await detect(im);
-    if(f.fh>1450)throw Error('顔が大きすぎます。試作の対象は顔の高さが約1450px以下の写真です。');
+    if(f.fh>1450)throw Error('顔の高さが1,450pxを超えています。元写真のコピーを縮小してお試しください。');
     console.log('['+(i+1)+'/'+files.length+'] 顔を検出。補正中…');
     const {out,sigma,loss,large}=await restore(im,f,models);
     let touched=0,maxY=-1;
