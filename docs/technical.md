@@ -45,7 +45,9 @@
 
 ## モデルの再現方法
 
-配布元とSHA-256の正本は [scripts/models.cjs](../scripts/models.cjs)。3点とも実行時は `restore.cjs` と同じ階層に置く。重みはGitに保存しない。モデル同梱の手渡しZIPには完成形を収録する。
+[独自コードのMITライセンス](../LICENSE)と[モデル・ライブラリの利用条件](../THIRD_PARTY_NOTICES.md)は別です。以下のハッシュはファイルの同一性を確かめるための値であり、商用利用や再配布の許諾を示すものではありません。
+
+配布元とSHA-256の正本は [scripts/models.cjs](../scripts/models.cjs)。3点とも実行時は `restore.cjs` と同じ階層に置く。重みはGitに保存しない。GitHubのソースZIPにもモデル本体は含まれない。
 
 | ローカル名 | バイト数 | SHA-256 |
 | --- | ---: | --- |

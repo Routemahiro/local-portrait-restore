@@ -1,6 +1,6 @@
 # Macで第4版を使う
 
-この手順はMacの操作担当者向けです。**Windows x64で導入・推論まで実測済み。Macでの実行、速度、表示は未確認**です。最初の1枚で下の確認を済ませてから本番の写真を処理してください。
+この手順はMacの操作担当者向けです。**Windows x64で導入・推論まで実測済み。Macでの実行、速度、表示は未確認**です。独自コードは[MITライセンス](../LICENSE)です。導入前に[第三者モデルの利用条件](../THIRD_PARTY_NOTICES.md)を確認し、使用許可のある写真で動作を試してください。
 
 ## 1　入手方法を1つ選ぶ
 
@@ -9,7 +9,7 @@
 | [GitHubリポジトリ](https://github.com/Routemahiro/local-portrait-restore) | ソース、モデル取得処理、依存関係、文書、テスト | GitHub、npm、モデル配布元 |
 | `local-portrait-restore-0.4.0-mac.zip` | 別途手渡す場合のみ。ソースと検証済みのONNXモデル3点。GitHubの配布対象外 | npm。モデルを再取得する必要はない |
 
-**GitHubから取得する場合**　ターミナルで次を実行します。認証を求められた場合はアクセス権のあるアカウントを使います。GitHubの「Download ZIP」を使う場合もモデルは別途自動取得されます。作業版を固定する場合は対象のコミットを指定します。
+**GitHubから取得する場合**　ターミナルで次を実行します。GitHubの「Download ZIP」を使う場合もモデルは別途自動取得されます。作業版を固定する場合は対象のコミットを指定します。
 
 ```sh
 mkdir -p "$HOME/Tools"
@@ -85,6 +85,7 @@ local-portrait-restore/
   scripts/
     models.cjs  parser-edits.json  check.cjs
   gf14.onnx  parts.onnx  yunet.onnx
+  LICENSE  THIRD_PARTY_NOTICES.md
   GFPGAN-LICENSE.txt  facexlib-LICENSE.txt  YuNet-LICENSE.txt
   README.md  docs/
   node_modules/    Macで作成
@@ -98,7 +99,7 @@ local-portrait-restore/
 | --- | --- |
 | `package.json` が見つからない | `pwd` と `ls` で確認し、展開したフォルダ直下へ移動 |
 | `sharp` や `onnxruntime_binding.node` を読めない | NodeのCPU種別を確認。Mac上で `npm ci --include=optional --ignore-scripts --no-audit --no-fund` を再実行 |
-| モデル取得が中断 | 接続を確認して `npm run setup`。照合済みのファイルは再利用。配布元に接続できない場合は同梱ZIPから3点を直下へ |
+| モデル取得が中断 | 接続を確認して `npm run setup`。照合済みのファイルは再利用。配布元に接続できない場合は利用権限のある手元の同一モデル3点を直下へ |
 | SHA-256が不一致 | 該当ファイルを別の場所へ退避。正規のZIPまたは `npm run setup` で入れ直して `npm run verify`。チェックを外さない |
 | 写真を読まない、顔がない、複数の顔、大きすぎる | JPEGまたは透明なしPNGに書き出す。向き・人数・顔の大きさを確認し、必要なら元画像から1人を切り出すか別カットへ |
 | 一括実行の最後にエラー | 失敗した番号と理由を確認。成功分は残るため、修正後の写真だけを個別指定 |
