@@ -1,0 +1,19 @@
+{
+  "name": "local-portrait-restore",
+  "version": "0.4.0",
+  "private": true,
+  "description": "1人の人物写真の顔まわりを端末上で復元し、原寸と条件付きで2倍のPNGを保存",
+  "scripts": {
+    "setup": "node scripts/models.cjs --setup",
+    "verify": "node scripts/models.cjs",
+    "test": "node scripts/check.cjs",
+    "restore": "node restore.cjs"
+  },
+  "dependencies": {
+    "onnxruntime-node": "1.21.0",
+    "sharp": "0.34.5"
+  },
+  "engines": {
+    "node": ">=20.3.0"
+  }
+}

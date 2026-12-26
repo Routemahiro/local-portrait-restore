@@ -1,0 +1,14 @@
+node_modules/
+input/
+output/
+*.onnx
+.model-*/
+*.log
+.DS_Store
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.tiff
+*.zip
+.env*
