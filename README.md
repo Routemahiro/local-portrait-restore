@@ -6,17 +6,13 @@
 
 第4.1版は **商用利用が明記された2モデル** で動作します。復元に Philip Hofmann の [4xFaceUpSharpLDAT](https://github.com/Phhofm/models/releases/tag/4xFaceUpDAT_Series)（CC BY 4.0）、顔検出に [YuNet](https://github.com/opencv/opencv_zoo/tree/f12e12798e8314f7c074a6656816c048dcc95b7a/models/face_detection_yunet)（MIT）を使用します。独自コードは [MIT](LICENSE) です。引き継ぎや再配布では [第三者のクレジットと条件](THIRD_PARTY_NOTICES.md) を残してください。
 
-## カラー写真の補正例
+## 9枚で見る補正前と補正後
 
-左が元写真、右が第4.1版の原寸出力です。写真をクリックすると大きく表示できます。比較のためにぼかしやノイズを加えていません。
+カラー写真5枚と古い肖像写真4枚を、各組の**左に元写真、右に補正後**の順で並べました。目元や髪の輪郭を見比べてみてください。比較用のぼかしやノイズは加えていません。
 
-**P11　逆光の横顔**　手前のまつ毛と唇の輪郭、頬にかかる細い髪に注目してください。
+[![9組の顔を3行3列に並べた比較。各組の左が補正前、右が補正後。上段は逆光の横顔、木漏れ日の肖像、窓辺の写真。中段はセピアの肖像、陰影の深い横顔、白いひげの男性。下段は巻き髪、楕円の肖像、小さく写った顔。](docs/examples/overview.jpg)](docs/examples/overview.jpg)
 
-[![逆光の横顔。左が補正前、右が第4.1版による補正後](docs/examples/p11.jpg)](docs/examples/p11.jpg)
-
-[写真　AP Photo（Flickr の Anthro Photo）](https://commons.wikimedia.org/wiki/File:Studio_Woman_11.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.ja)
-
-[ほかの4例を見る](#gallery) ・ [写真の出典と切り出し範囲](docs/examples/README.md)
+[カラー写真5枚を開く](#gallery) ・ [古い肖像写真4枚を開く](#portraits) ・ [写真の出典と比較条件](docs/examples/README.md)
 
 ## 第4版からの変更
 
@@ -43,9 +39,15 @@ npm test
 
 <a id="gallery"></a>
 
-## 撮影条件ごとの比較
+## カラー写真の補正例（5枚）
 
-明るさや顔の大きさで仕上がりが変わります。掲載前には元写真と見比べて、目線や表情、肌の質感が自然に残っているかを確認してください。
+写真をクリックすると、左右の同じ範囲を原寸で比較できます。明るさや顔の大きさで仕上がりが変わります。掲載前には元写真と見比べて、目線や表情、肌の質感が自然に残っているかを確認してください。
+
+**P11　逆光の横顔**　手前のまつ毛と唇の輪郭、頬にかかる細い髪に注目してください。
+
+[![逆光の横顔。左が補正前、右が第4.1版による補正後](docs/examples/p11.jpg)](docs/examples/p11.jpg)
+
+[写真　AP Photo（Flickr の Anthro Photo）](https://commons.wikimedia.org/wiki/File:Studio_Woman_11.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.ja)
 
 **P12　窓辺のポートレート**　目元の輪郭がはっきりする一方で、そばかすや肌の細かな質感も薄くなっています。
 
@@ -70,5 +72,35 @@ npm test
 [![小さく写った顔。左が補正前、右が第4.1版による補正後](docs/examples/p15.jpg)](docs/examples/p15.jpg)
 
 [写真　Luke Braswell](https://commons.wikimedia.org/wiki/File:Where_to_go%3F_%28Unsplash%29.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.ja)
+
+<a id="portraits"></a>
+
+## 古い肖像写真の補正例（4枚）
+
+台紙や背景も含めた写真全体を載せています。画像を開いて顔まわりを拡大すると、[冒頭の一覧](docs/examples/overview.jpg)と同じ箇所を原寸で確認できます。補正で見えるようになった細部にはAIの推定が含まれます。
+
+**P07　木漏れ日の中の肖像**　木漏れ日の柔らかさが残る中で、まぶたと唇の線がはっきりします。
+
+[![Christian Waller。左が補正前、右が第4.1版による補正後](docs/examples/p07.jpg)](docs/examples/p07.jpg)
+
+[写真　Jack Cato《Christian Waller》](https://commons.wikimedia.org/wiki/File:JackCATOChristianWALLER.jpg)（1930年代） · [National Gallery of Victoria](https://www.ngv.vic.gov.au/explore/collection/work/62064/) · パブリックドメイン
+
+**P08　セピアの肖像**　髪の分け目や目尻が見やすくなります。頬の細かな斑点が薄くなる点も見比べてください。
+
+[![Mary Ryan。左が補正前、右が第4.1版による補正後](docs/examples/p08.jpg)](docs/examples/p08.jpg)
+
+[写真　Julia Margaret Cameron《Mary Ryan》](https://commons.wikimedia.org/wiki/File:-Mary_Ryan-_MET_DP295257.jpg)（1865〜66年） · The Metropolitan Museum of Art · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.ja)
+
+**P09　楕円の肖像**　淡い階調の中で、左右の瞳やまぶたの線がどう変わるかに注目してください。
+
+[![A Beautiful Vision。左が補正前、右が第4.1版による補正後](docs/examples/p09.jpg)](docs/examples/p09.jpg)
+
+[写真　Julia Margaret Cameron《A Beautiful Vision》](https://commons.wikimedia.org/wiki/File:A_Beautiful_Vision.jpg)（1872年） · Art Institute of Chicago · パブリックドメイン
+
+**P10　白いひげと陰影**　白い髪とひげの毛筋がくっきりします。目の下のしわや影も強く出ています。
+
+[![James Rogers。左が補正前、右が第4.1版による補正後](docs/examples/p10.jpg)](docs/examples/p10.jpg)
+
+[写真　Julia Margaret Cameron《James Rogers》](https://commons.wikimedia.org/wiki/File:-James_Rogers-_MET_DP295225.jpg)（1867年） · The Metropolitan Museum of Art · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.ja)
 
 [各写真の出典・利用条件・処理範囲](docs/examples/README.md)
